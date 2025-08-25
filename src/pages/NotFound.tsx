@@ -1,0 +1,5 @@
+const NotFound = () => {
+  return <div>The page you're looking for does not exist.</div>;
+};
+
+export default NotFound;

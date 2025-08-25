@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Draggable & Duplicatable Elements</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 0;
+        padding: 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        user-select: none;
+      }
+
+      .container {
+        position: relative;
+        width: 100%;
+        height: 80vh;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 20px;
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        overflow: hidden;
+      }
+
+      .draggable-element {
+        position: absolute;
+        width: 100px;
+        height: 100px;
+        background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+        border-radius: 15px;
+        cursor: move;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+        font-size: 12px;
+        text-align: center;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        border: 2px solid rgba(255, 255, 255, 0.3);
+      }
+
+      .draggable-element:hover {
+        transform: scale(1.05);
+        box-shadow: 0 12px 35px rgba(0, 0, 0, 0.3);
+      }
+
+      .draggable-element.dragging {
+        transform: scale(1.1) rotate(5deg);
+        z-index: 1000;
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+      }
+
+      .controls {
+        margin-bottom: 20px;
+        text-align: center;
+      }
+
+      .btn {
+        background: linear-gradient(45deg, #4facfe, #00f2fe);
+        border: none;
+        padding: 12px 24px;
+        border-radius: 25px;
+        color: white;
+        font-weight: bold;
+        cursor: pointer;
+        margin: 0 10px;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+      }
+
+      .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+      }
+
+      .instructions {
+        background: rgba(255, 255, 255, 0.9);
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        text-align: center;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .element-counter {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: rgba(0, 0, 0, 0.7);
+        color: white;
+        padding: 8px 15px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+      }
+
+      /* Different colors for variety */
+      .draggable-element.color-1 {
+        background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+      }
+      .draggable-element.color-2 {
+        background: linear-gradient(45deg, #4ecdc4, #44a08d);
+      }
+      .draggable-element.color-3 {
+        background: linear-gradient(45deg, #45b7d1, #96c93d);
+      }
+      .draggable-element.color-4 {
+        background: linear-gradient(45deg, #f093fb, #f5576c);
+      }
+      .draggable-element.color-5 {
+        background: linear-gradient(45deg, #4facfe, #00f2fe);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="instructions">
+      <strong>Instructions:</strong>
+      • Click "Add Element" to create new draggable items • Drag elements around
+      the container • Hold <strong>Ctrl/Cmd + Click</strong> on any element to
+      duplicate it • Double-click any element to duplicate it • Right-click to
+      delete an element
+    </div>
+
+    <div class="controls">
+      <button class="btn" onclick="addElement()">Add Element</button>
+      <button class="btn" onclick="clearAll()">Clear All</button>
+    </div>
+
+    <div class="container" id="container">
+      <div class="element-counter" id="counter">Elements: 0</div>
+    </div>
+
+    <script>
+      let elementCounter = 0;
+      let isDragging = false;
+      let dragElement = null;
+      let startX, startY, offsetX, offsetY;
+
+      function updateCounter() {
+        document.getElementById("counter").textContent = `Elements: ${
+          document.querySelectorAll(".draggable-element").length
+        }`;
+      }
+
+      function addElement() {
+        elementCounter++;
+        const element = document.createElement("div");
+        element.className = `draggable-element color-${
+          (elementCounter % 5) + 1
+        }`;
+        element.textContent = `Item ${elementCounter}`;
+
+        // Random position
+        const container = document.getElementById("container");
+        const containerRect = container.getBoundingClientRect();
+        const x = Math.random() * (containerRect.width - 120) + 10;
+        const y = Math.random() * (containerRect.height - 120) + 10;
+
+        element.style.left = x + "px";
+        element.style.top = y + "px";
+
+        setupDragEvents(element);
+        container.appendChild(element);
+        updateCounter();
+      }
+
+      function duplicateElement(originalElement) {
+        elementCounter++;
+        const newElement = originalElement.cloneNode(true);
+        newElement.textContent = `Item ${elementCounter}`;
+
+        // Offset the duplicate slightly
+        const currentLeft = parseInt(originalElement.style.left) || 0;
+        const currentTop = parseInt(originalElement.style.top) || 0;
+        newElement.style.left = currentLeft + 20 + "px";
+        newElement.style.top = currentTop + 20 + "px";
+
+        setupDragEvents(newElement);
+        document.getElementById("container").appendChild(newElement);
+        updateCounter();
+
+        // Add a little animation
+        newElement.style.transform = "scale(0.8)";
+        setTimeout(() => {
+          newElement.style.transform = "scale(1)";
+        }, 100);
+      }
+
+      function setupDragEvents(element) {
+        // Mouse events for dragging
+        element.addEventListener("mousedown", handleMouseDown);
+
+        // Duplication events
+        element.addEventListener("click", handleClick);
+        element.addEventListener("dblclick", handleDoubleClick);
+        element.addEventListener("contextmenu", handleRightClick);
+
+        // Touch events for mobile
+        element.addEventListener("touchstart", handleTouchStart, {
+          passive: false,
+        });
+      }
+
+      function handleMouseDown(e) {
+        if (e.ctrlKey || e.metaKey) return; // Don't drag if duplicating
+
+        e.preventDefault();
+        isDragging = true;
+        dragElement = e.target;
+
+        const rect = dragElement.getBoundingClientRect();
+        const containerRect = document
+          .getElementById("container")
+          .getBoundingClientRect();
+
+        offsetX = e.clientX - rect.left;
+        offsetY = e.clientY - rect.top;
+
+        dragElement.classList.add("dragging");
+
+        document.addEventListener("mousemove", handleMouseMove);
+        document.addEventListener("mouseup", handleMouseUp);
+      }
+
+      function handleMouseMove(e) {
+        if (!isDragging || !dragElement) return;
+
+        const container = document.getElementById("container");
+        const containerRect = container.getBoundingClientRect();
+
+        let x = e.clientX - containerRect.left - offsetX;
+        let y = e.clientY - containerRect.top - offsetY;
+
+        // Boundary constraints
+        x = Math.max(
+          0,
+          Math.min(x, containerRect.width - dragElement.offsetWidth)
+        );
+        y = Math.max(
+          0,
+          Math.min(y, containerRect.height - dragElement.offsetHeight)
+        );
+
+        dragElement.style.left = x + "px";
+        dragElement.style.top = y + "px";
+      }
+
+      function handleMouseUp() {
+        if (dragElement) {
+          dragElement.classList.remove("dragging");
+        }
+        isDragging = false;
+        dragElement = null;
+        document.removeEventListener("mousemove", handleMouseMove);
+        document.removeEventListener("mouseup", handleMouseUp);
+      }
+
+      function handleClick(e) {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          duplicateElement(e.target);
+        }
+      }
+
+      function handleDoubleClick(e) {
+        e.preventDefault();
+        duplicateElement(e.target);
+      }
+
+      function handleRightClick(e) {
+        e.preventDefault();
+        if (confirm("Delete this element?")) {
+          e.target.remove();
+          updateCounter();
+        }
+      }
+
+      // Touch events for mobile support
+      function handleTouchStart(e) {
+        e.preventDefault();
+        const touch = e.touches[0];
+        const mouseEvent = new MouseEvent("mousedown", {
+          clientX: touch.clientX,
+          clientY: touch.clientY,
+        });
+        e.target.dispatchEvent(mouseEvent);
+      }
+
+      document.addEventListener(
+        "touchmove",
+        function (e) {
+          if (isDragging) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent("mousemove", {
+              clientX: touch.clientX,
+              clientY: touch.clientY,
+            });
+            document.dispatchEvent(mouseEvent);
+          }
+        },
+        { passive: false }
+      );
+
+      document.addEventListener("touchend", function (e) {
+        if (isDragging) {
+          e.preventDefault();
+          const mouseEvent = new MouseEvent("mouseup", {});
+          document.dispatchEvent(mouseEvent);
+        }
+      });
+
+      function clearAll() {
+        if (confirm("Clear all elements?")) {
+          const elements = document.querySelectorAll(".draggable-element");
+          elements.forEach((element) => element.remove());
+          updateCounter();
+        }
+      }
+
+      // Add initial element
+      addElement();
+    </script>
+  </body>
+</html>
